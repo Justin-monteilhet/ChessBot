@@ -1,7 +1,8 @@
 import pygame as pg
-import os
-import random
+import torch
 
+
+from deep_chess_bot import DeepAlphaBeta, BoardEvaluator
 from chess import *
 from chess_bot import *
 
@@ -20,8 +21,7 @@ def coords_to_square(coords):
     return square(coords[1], 7 - coords[0])
 
 def sq_to_coords(sq):
-    sq = [sq % 8, sq // 8]
-    return [7 - sq[1], sq[0]]
+    return [7 - sq // 8, sq % 8]
 
 def get_range(board : Board, sq : Square):
     rng = []
@@ -33,7 +33,12 @@ def get_range(board : Board, sq : Square):
 def add(x, y):
     return [x[i] + y[i] for i in range(len(x))]
 
-cb = ChessBot()
+
+
+
+model = BoardEvaluator()
+model.load_state_dict(torch.load("./models/BoardEvaluator_V2", weights_only=True))
+cb = DeepAlphaBeta(model)
 
 class Piece:
     def __init__(self, chess_piece : Piece, position):
@@ -136,8 +141,7 @@ class ChessGUI:
         self.next_turn()
 
     def bot_play(self):
-        print("Bot plays : ", self.board.turn)
-        score, chosen_move = cb.get_score(self.board, BLACK, depth = 2, alpha = float('-inf'), beta = float('+inf'))
+        score, chosen_move = cb.get_best_move_in_time(self.board, BLACK)
         print(score, chosen_move)
         self.board.push(chosen_move)
 
